@@ -96,6 +96,28 @@ def onnx_type_to_oip(onnx_type: str):
 
 app = FastAPI(lifespan=lifespan)
 
+@app.get("/v2")
+def server_metadata():
+    return {
+        "name": "onnx-inference-server",
+        "version": "1.0",
+        "extensions": [],
+    }
+
+@app.get("/v2/models")
+def list_models():
+    if app.state.session is None:
+        raise HTTPException(status_code=503, detail="Model not ready")
+    return {
+        "models": [
+            {
+                "name": "efficientnet",
+                "versions": ["1"],
+                "platform": "onnxruntime",
+            }
+        ]
+    }
+
 @app.get("/v2/health/live")
 def live():
     return {"live": True}
@@ -111,8 +133,8 @@ def model_metadata(model_name: str):
     if app.state.session is None:
         raise HTTPException(status_code=503, detail="Model not ready")
 
-    input_ = app.state.session.get_inputs()[0]
     output_ = app.state.session.get_outputs()[0]
+    out_shape = [1] + [s if isinstance(s, int) else -1 for s in output_.shape[1:]]
 
     return {
         "name": model_name,
@@ -120,19 +142,20 @@ def model_metadata(model_name: str):
         "platform": "onnxruntime",
         "inputs": [
             {
-                "name": input_.name,
-                "shape": [s if isinstance(s, int) else -1 for s in input_.shape],
-                "datatype": onnx_type_to_oip(input_.type),
+                "name": "image",
+                "shape": [1],
+                "datatype": "BYTES",
             }
         ],
         "outputs": [
             {
                 "name": output_.name,
-                "shape": [s if isinstance(s, int) else -1 for s in output_.shape],
+                "shape": out_shape,
                 "datatype": onnx_type_to_oip(output_.type),
             }
         ],
     }
+
 
 @app.get("/v2/models/{model_name}/ready")
 def model_ready(model_name: str):

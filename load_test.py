@@ -4,7 +4,7 @@ import statistics
 import requests
 import base64
 
-URL = "http://127.0.0.1:8002/v2/models/efficientnet/infer"
+URL = "http://127.0.0.1:8000/v2/models/efficientnet/infer"
 N_REQUESTS = 200
 CONCURRENCY = 4
 
