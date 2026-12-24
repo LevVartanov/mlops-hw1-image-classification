@@ -96,6 +96,16 @@ def onnx_type_to_oip(onnx_type: str):
 
 app = FastAPI(lifespan=lifespan)
 
+import logging
+logger = logging.getLogger("uvicorn.error")
+
+@app.middleware("http")
+async def log_infer_body(request, call_next):
+    if request.url.path.endswith("/infer"):
+        body = await request.body()
+        logger.warning("INFER BODY: %s", body.decode("utf-8", "replace")[:4000])
+    return await call_next(request)
+
 @app.get("/v2/health/live")
 def live():
     return {"live": True}
